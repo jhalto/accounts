@@ -2,6 +2,8 @@ from django.db import models
 
 # Create your models here.
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
+from accounts.identities import normalize_email, normalize_phone
 from .managers import CustomUserManager
 
 class User(AbstractUser):
@@ -52,6 +54,16 @@ class User(AbstractUser):
                 name = 'accounts_user_identity_required', 
             )
         ]
+    
+    def clean(self):
+        super().clean()
+        self.email = normalize_email(self.email)
+        self.phone = normalize_phone(self.phone)
+        self.validate_identity(self.email, self.phone)
+    
+    def validate_identity(self,email, phone):
+        if not email and not phone:
+            raise ValidationError("An email address or phone number")
     
     def __str__(self):
      return self.email or self.phone or f"User {self.pk}"
